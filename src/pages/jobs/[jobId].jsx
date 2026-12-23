@@ -41,7 +41,7 @@ const JobSingleDynamicV1 = () => {
 
     const fetchAccountType = async () => {
       try {
-        const res = await fetch(`http://localhost:8080/getAccountType/${userId}`);
+        const res = await fetch(`https://api.hunarpk.com/getAccountType/${userId}`);
         const data = await res.json();
         setAccountType(data.accountType);
       } catch (err) {
@@ -58,7 +58,7 @@ const JobSingleDynamicV1 = () => {
 
     const fetchJobDetails = async () => {
       try {
-        const res = await fetch(`http://localhost:8080/singlejob/${jobId}`);
+        const res = await fetch(`https://api.hunarpk.com/singlejob/${jobId}`);
         if (!res.ok) throw new Error("Failed to fetch job details");
         const data = await res.json();
 
@@ -67,7 +67,7 @@ const JobSingleDynamicV1 = () => {
 
         // Check if user has applied
         if (userId) {
-          const appRes = await fetch(`http://localhost:8080/user-applications/${userId}`);
+          const appRes = await fetch(`https://api.hunarpk.com/user-applications/${userId}`);
           const appliedJobs = await appRes.json();
           setHasApplied(appliedJobs.includes(Number(jobId)));
         }
@@ -85,7 +85,7 @@ const JobSingleDynamicV1 = () => {
 
     const checkSavedJob = async () => {
       try {
-        const res = await fetch(`http://localhost:8080/checkingsavedjobs/${userId}`);
+        const res = await fetch(`https://api.hunarpk.com/checkingsavedjobs/${userId}`);
         if (!res.ok) throw new Error("Failed to fetch saved jobs");
         const savedJobs = await res.json();
         setIsSaved(savedJobs.some((job) => Number(job.job_id) === Number(jobId)));
@@ -100,7 +100,7 @@ const JobSingleDynamicV1 = () => {
   // Save/unsave job
   const handleSaveJob = async () => {
     try {
-      const res = await fetch("http://localhost:8080/savedjobs", {
+      const res = await fetch("https://api.hunarpk.com/savedjobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ job_id: jobId, account_id: userId }),
@@ -118,7 +118,7 @@ const JobSingleDynamicV1 = () => {
 
     const fetchRelatedJobs = async () => {
       try {
-        const res = await fetch(`http://localhost:8080/jobsByIndustry/${industry}/${jobId}`);
+        const res = await fetch(`https://api.hunarpk.com/jobsByIndustry/${industry}/${jobId}`);
         const data = await res.json();
         setRelatedJobs(data.relatedJobs || []);
       } catch (err) {

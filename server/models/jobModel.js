@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS job_posts (
   district_id JSON,
   city_id JSON,
   company_package_id INT NULL,
+  chosen_daily_package_id INT NULL,
   billing_model ENUM(
     'duration_bundle',
     'job_slot',
@@ -66,7 +67,7 @@ CREATE TABLE IF NOT EXISTS job_posts (
   FOREIGN KEY (company_package_id) REFERENCES company_packages(id),
   FOREIGN KEY (chosen_daily_package_id) REFERENCES company_packages(id),
   FOREIGN KEY (package_id) REFERENCES packages(id),
-  FOREIGN KEY (industry) REFERENCES industry(id),
+  FOREIGN KEY (industry) REFERENCES industry(id)
 );
 `;
 

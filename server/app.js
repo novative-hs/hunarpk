@@ -14,7 +14,7 @@ const app = express();
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 app.use(cors({
-  origin: "http://localhost:3000",
+  origin: ["https://hunarpk.com", "https://www.hunarpk.com", "http://localhost:3000"],
   credentials: true,
   allowedHeaders: ["Content-Type", "Authorization"]
 }));

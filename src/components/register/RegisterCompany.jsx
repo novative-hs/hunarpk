@@ -218,7 +218,7 @@ class RegisterCompanyform extends Component {
   fetchUserData = async () => {
     try {
       const response = await api.get(
-        `http://localhost:8080/company-info/employer`
+        `https://api.hunarpk.com/company-info/employer`
       );
       const userData = response.data;
       if (userData && Object.keys(userData).length > 0) {
@@ -362,13 +362,13 @@ class RegisterCompanyform extends Component {
         if (this.props.userId)
           formDataToSend.append("userId", this.props.userId);
         response = await axios.put(
-          "http://localhost:8080/company-info/employer",
+          "https://api.hunarpk.com/company-info/employer",
           formDataToSend,
           { headers: { "Content-Type": "multipart/form-data" } }
         );
       } else {
         response = await api.put(
-          "http://localhost:8080/company-info/employer",
+          "https://api.hunarpk.com/company-info/employer",
           formDataToSend,
           { headers: { "Content-Type": "multipart/form-data" } }
         );

@@ -13,7 +13,7 @@ const parseSnapshot = (raw) => {
 };
 const createBillingEvents = () => {
   const billing_events = `
-CREATE TABLE billing_events (
+CREATE TABLE IF NOT EXISTS billing_events (
   id             INT AUTO_INCREMENT PRIMARY KEY,
   account_id     INT          NOT NULL,
   job_id         INT          NULL,          -- only for daily_budget events

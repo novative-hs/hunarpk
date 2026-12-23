@@ -74,7 +74,7 @@ class JobFilterTab extends Component {
 
   fetchStats = async () => {
     try {
-      const res = await axios.get("http://localhost:8080/dashboard-stats");
+      const res = await axios.get("https://api.hunarpk.com/dashboard-stats");
 
       this.setState({
         jobseekersTarget: res.data.jobseekers,
