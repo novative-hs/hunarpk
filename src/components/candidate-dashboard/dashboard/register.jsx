@@ -10,6 +10,7 @@ import * as Yup from "yup";
 import api from "../../lib/api";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import ThemedTimeInput from "./ThemeTimeInput";
+import CustomSelect from "../../SearchableSelect";
 
 let faceapi = null;
 
@@ -880,7 +881,10 @@ const education = Array.isArray(ext.education) && ext.education.length
             {({ field, form }) => (
               <StyledInput {...field} placeholder="e.g. Saba Khalid"
                 onChange={(e) => {
-                  let v = e.target.value.replace(/[^A-Za-z ]/g, "").slice(0, 50);
+                  let v = e.target.value
+                  .replace(/[^A-Za-z ]/g, "")
+                  .slice(0, 50)
+                  .replace(/(^| )[a-z]/g, (m) => m.toUpperCase());
                   form.setFieldValue("full_name", v);
                 }}
               />

@@ -227,6 +227,14 @@ class CompanyProfile extends Component {
       return;
     }
 
+    if (name === "company_name") {
+      const capitalized = value.replace(/(^| )[a-z]/g, (m) => m.toUpperCase());
+      this.setState((prevState) => ({
+        formData: { ...prevState.formData, company_name: capitalized },
+      }));
+      return;
+    }
+
     if (name === "phone") {
       let cleanedValue = value.replace(/[^\d]/g, "");
       if (cleanedValue.length > 4) {

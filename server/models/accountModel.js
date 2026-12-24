@@ -13,18 +13,27 @@ const createAccountTable = () => {
     password VARCHAR(255) NOT NULL,
     isActive ENUM('Active', 'Inactive') NOT NULL,
     accountType ENUM('candidate', 'employer', 'db_admin', 'reg_admin') NOT NULL CHECK(accountType IN ('candidate', 'employer', 'db_admin', 'reg_admin')),
+    last_login DATETIME NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-    
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
   )
 `;
 
-  // Execute the query to create the table
-  connection.query(createTableQuery, function (err, results, fields) {
+  connection.query(createTableQuery, function (err) {
     if (err) {
       return console.error(err.message);
     }
     console.log("Account Table created successfully");
+
+    connection.query(
+      `ALTER TABLE account ADD COLUMN last_login DATETIME NULL`,
+      (alterErr) => {
+        if (alterErr && alterErr.code !== "ER_DUP_FIELDNAME") {
+          return console.error("Error adding last_login column:", alterErr.message);
+        }
+        console.log("last_login column ready in account");
+      }
+    );
   });
 };
 const createEmailVerificationTable = () => {
@@ -231,6 +240,23 @@ const login = (req, res) => {
       const isActiveNormalized = (user.isActive || "").toString().trim();
 
       const token = generateToken(user);
+
+      const canLogin =
+        user.accountType === "candidate"
+          ? isActiveNormalized === "Active"
+          : user.accountType === "employer"
+            ? !user.company_profile_completed || isActiveNormalized === "Active"
+            : true;
+
+      if (canLogin) {
+        connection.query(
+          "UPDATE account SET last_login = NOW(), updated_at = updated_at WHERE id = ?",
+          [user.id],
+          (updateErr) => {
+            if (updateErr) console.error("Last login update error:", updateErr.message);
+          }
+        );
+      }
 
       // displayName
       let displayName = user.username;

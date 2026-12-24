@@ -151,6 +151,7 @@ class EditProfile extends Component {
       errorMessage: "",
       currencies: [],
       jobPrefCities: [],
+      skillsList: [],
       jobPrefSuccessMessage: "",
       jobPrefErrorMessage: "",
       newJobTitle: "",
@@ -175,19 +176,15 @@ class EditProfile extends Component {
   ];
 
   componentDidMount() {
+    this.loadSkills();
     this.loadFaceModels().then(() => {
       this.fetchCandidateInfo();
       this.loadCountries();
       this.loadLicenseTypes();
     });
   }
-loadFaceModels = async () => {
-  if (faceapiLoaded) return; // already loaded, skip
-
-  try {
-    const tf = await import("@tensorflow/tfjs");
-    await tf.setBackend("webgl");
-    await tf.ready();
+  loadFaceModels = async () => {
+    if (faceapiLoaded) return; // already loaded, skip
 
     // Dynamically import so it only runs in the browser
     faceapi = await import("@vladmandic/face-api");
@@ -195,11 +192,7 @@ loadFaceModels = async () => {
 
     const MODEL_URL = "/models";
     await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
-  } catch (err) {
-    console.error("Face model load failed:", err);
-    faceapiLoaded = false; // allow retry on next call
-  }
-};
+  };
 
   detectFace = async (file) => {
     try {
@@ -218,6 +211,16 @@ loadFaceModels = async () => {
     } catch (err) {
       console.error("Face detection error:", err);
       return false;
+    }
+  };
+
+  loadSkills = async () => {
+    try {
+      const res = await api.get("/getallskills", { params: { page: 1, limit: 1000 } });
+      const list = Array.isArray(res.data) ? res.data : res.data.skills || [];
+      this.setState({ skillsList: list });
+    } catch (err) {
+      console.error("Failed to load skills", err);
     }
   };
 
@@ -483,6 +486,10 @@ loadFaceModels = async () => {
             "passport_photo is File:",
             values.passport_photo instanceof File,
           );
+
+          if (Array.isArray(values.skills)) {
+            formData.append("skills", JSON.stringify(values.skills.map((s) => s.id)));
+          }
 
           // Files
           if (values.passport_photo instanceof File) {
@@ -1176,6 +1183,7 @@ loadFaceModels = async () => {
   /* ---------------- STEP CONTENT ---------------- */
 
   renderStepContent() {
+    const { formData } = this.state;
     switch (this.state.activeStep) {
       case 1:
         return (
@@ -1221,6 +1229,14 @@ loadFaceModels = async () => {
             {this.renderField("Expected Salary", "expected_salary")}
             {/* {this.renderField("Total Experience", "total_experience")} */}
             {this.renderField("Address", "address")}
+            <div className="mb-2">
+              <Label className="fw-semibold mb-0">Skills</Label>
+              <Input
+                value={(formData.skills || []).map((s) => s.name).join(", ")}
+                placeholder="No skills added"
+                readOnly
+              />
+            </div>
           </>
         );
 
@@ -1740,6 +1756,22 @@ loadFaceModels = async () => {
                         placeholder="Select City"
                         error={!!personalInfoErrors?.city}
                         disabled={!formData.district}
+                      />
+                    </div>
+
+                    <div className="mb-2">
+                      <Label>Skills</Label>
+                      <Select
+                        isMulti
+                        options={this.state.skillsList}
+                        value={formData.skills || []}
+                        getOptionValue={(s) => String(s.id)}
+                        getOptionLabel={(s) => s.name}
+                        onChange={(selected) =>
+                          this.setState((prev) => ({
+                            formData: { ...prev.formData, skills: selected || [] },
+                          }))
+                        }
                       />
                     </div>
 

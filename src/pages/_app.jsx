@@ -22,6 +22,7 @@ import AOS from "aos";
 import "aos/dist/aos.css";
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap-icons/font/bootstrap-icons.css';
+import GlobalSelectSearch from "../components/GlobalSelectSearch";
 
 if (typeof window !== "undefined") {
   require("bootstrap/dist/js/bootstrap");
@@ -135,6 +136,7 @@ function MyApp({ Component, pageProps }) {
         </QueryClientProvider>
       </Elements>
       <ToastContainer />
+      <GlobalSelectSearch />
     </Provider>
   );
 }
