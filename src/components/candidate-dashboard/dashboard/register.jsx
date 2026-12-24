@@ -38,67 +38,6 @@ const StyledInput = (props) => <input {...props} className={`cr-field-input ${pr
 const StyledSelect = (props) => <select {...props} className={`cr-field-input cr-field-select ${props.className || ""}`} />;
 const StyledTextarea = (props) => <textarea {...props} className={`cr-field-textarea ${props.className || ""}`} />;
 
-const CustomSelect = ({ options, value, onChange, placeholder = "Select...", disabled = false }) => {
-  const [open, setOpen] = React.useState(false);
-  const wrapRef = React.useRef(null);
-
-  React.useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false);
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const selectedOption = options.find((o) => String(o.value) === String(value));
-
-  return (
-    <div ref={wrapRef} style={{ position: "relative", width: "100%" }}>
-      <div
-        onClick={() => !disabled && setOpen(!open)}
-        style={{
-          height: "38px", padding: "0 12px", fontSize: "14px",
-          border: `1px solid ${open ? "#36565f" : "#e5e7eb"}`,
-          borderRadius: "7px", background: disabled ? "#e9ecef" : "#fff",
-          color: selectedOption ? "#1a1a1a" : "#6c757d",
-          display: "flex", alignItems: "center", justifyContent: "space-between",
-          cursor: disabled ? "not-allowed" : "pointer",
-          boxShadow: open ? "0 0 0 3px rgba(54,86,95,0.13)" : "none",
-        }}
-      >
-        <span>{selectedOption ? selectedOption.label : placeholder}</span>
-        <span style={{ fontSize: "10px", color: "#9ca3af", marginLeft: "8px" }}>▾</span>
-      </div>
-
-      {open && !disabled && (
-        <div style={{
-          position: "absolute", top: "calc(100% + 4px)", left: 0, right: 0, zIndex: 30,
-          background: "#fff", borderRadius: "7px", border: "1px solid #e5e7eb",
-          boxShadow: "0 4px 16px rgba(0,0,0,0.08)", maxHeight: "220px", overflowY: "auto",
-        }}>
-          {options.map((opt) => {
-            const isSelected = String(opt.value) === String(value);
-            return (
-              <div
-                key={opt.value}
-                onClick={() => { onChange(opt.value); setOpen(false); }}
-                style={{
-                  padding: "8px 12px", fontSize: "14px", cursor: "pointer",
-                  background: isSelected ? "#36565f" : "#fff",
-                  color: isSelected ? "#fff" : "#1a1a1a",
-                }}
-                onMouseEnter={(e) => { if (!isSelected) e.currentTarget.style.background = "#e6eeef"; }}
-                onMouseLeave={(e) => { if (!isSelected) e.currentTarget.style.background = "#fff"; }}
-              >
-                {opt.label}
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-};
 
 // Formik-bound wrapper so we don't repeat <Field><CustomSelect/></Field> everywhere
 const FormikCustomSelect = ({ name, options, placeholder, onExtraChange, disabled = false }) => (
