@@ -618,32 +618,41 @@ class PostBoxForm extends Component {
         }
       ) || [];
 
+      const toOption = (x) => ({ label: x.name, value: x.id });
+      const date = (d) => d?.split("T")[0] || "";
+
       this.setState({
         values: {
           ...this.state.values,
           job_title: job.job_title || "",
           job_description: job.job_description || "",
           skill_ids: selectedSkills,
-          time_from: job.time_from || "",
-          time_to: job.time_to || "",
+          time_from: job.time_from?.slice(0, 5) || "",   // "10:00:00" → "10:00"
+          time_to: job.time_to?.slice(0, 5) || "",
           job_type_id: job.job_type_id ? { label: job.job_type, value: job.job_type_id } : null,
+          job_location_type: job.job_location_type || "",
+          industry: job.industry ? { label: job.industry_name, value: job.industry } : "",
           min_salary: job.min_salary || "",
           max_salary: job.max_salary || "",
+          salary_period: job.salary_period || "monthly",
           currency_id: job.currency_id ? { label: job.currency, value: job.currency_id } : null,
           min_experience: job.min_experience || "",
           max_experience: job.max_experience || "",
           speciality_id: job.speciality_id ? { label: job.speciality, value: job.speciality_id } : null,
           degree_id: job.degree_id ? { label: job.degree, value: job.degree_id } : null,
-          degreefields_id: job.degreefields_ids
-            ? job.degreefields_ids.map((id, i) => ({ label: job.degreefields_names?.[i] || `Field ${id}`, value: id }))
-            : (job.degreefields_id ? [{ label: job.degreefield, value: job.degreefields_id }] : []),
-          application_deadline: job.application_deadline?.split("T")[0] || "",
+          degreefields_id: job.degreefields?.map(toOption) || [],
+          application_deadline: date(job.application_deadline),
+          screening_start: job.screening_start || "",
+          screening_end: job.screening_end || "",
+          interview_start: job.interview_start || "",
+          interview_end: job.interview_end || "",
+          expected_joining_date: job.expected_joining_date || "",
           no_of_positions: job.no_of_positions || "",
         },
+        originalDeadline: date(job.application_deadline),
         selectedCountry: job.country_id ? { label: job.country, value: job.country_id } : null,
-        selectedDistrict: job.district_id ? [{ label: job.district, value: job.district_id }] : [],
-        selectedCity: job.city_id ? [{ label: job.city, value: job.city_id }] : [],
-        industry: job.industry_id ? { label: job.industry_name, value: job.industry_id } : null,
+        selectedDistrict: job.districts?.map(toOption) || [],
+        selectedCity: job.cities?.map(toOption) || [],
       });
 
       if (isApproved && isExpired) {

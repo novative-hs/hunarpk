@@ -1,3 +1,4 @@
+
 const express = require("express");
 const router = express.Router();
 const connection = require("../connection");
@@ -10,7 +11,7 @@ const createJobPostTable = () => {
   const createjob_postsTableQuery = `
 CREATE TABLE IF NOT EXISTS job_posts (
   id INT AUTO_INCREMENT PRIMARY KEY,
-  account_id INT, 
+  account_id INT,
   job_title VARCHAR(255),
   job_description TEXT,
   skill_ids JSON,
@@ -59,7 +60,7 @@ CREATE TABLE IF NOT EXISTS job_posts (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (account_id) REFERENCES account(id),
-  FOREIGN KEY (job_type_id) REFERENCES jobtypes(id), 
+  FOREIGN KEY (job_type_id) REFERENCES jobtypes(id),
   FOREIGN KEY (speciality_id) REFERENCES speciality(id),
   FOREIGN KEY (degree_id) REFERENCES degreetypes(id),
   FOREIGN KEY (currency_id) REFERENCES currencies(id),
@@ -82,10 +83,10 @@ const getAllJobs = (req, res) => {
   const userId = req.params.userId;
 
   const deactivateExpiredQuery = `
-    UPDATE job_posts 
+    UPDATE job_posts
     SET status = 'Inactive', updated_at = NOW()
-    WHERE account_id = ? 
-      AND status = 'Active' 
+    WHERE account_id = ?
+      AND status = 'Active'
       AND application_deadline < NOW()
       AND application_deadline IS NOT NULL
   `;
@@ -96,7 +97,7 @@ const getAllJobs = (req, res) => {
     }
 
     const jobPostsQuery = `
-    SELECT 
+    SELECT
       jp.id,
       jp.account_id,
       a.username,
@@ -137,7 +138,7 @@ const getAllJobs = (req, res) => {
     LEFT JOIN speciality spec ON jp.speciality_id = spec.id
     LEFT JOIN degreetypes deg ON jp.degree_id = deg.id
     LEFT JOIN countries co ON jp.country_id = co.id
-    WHERE jp.account_id = ?
+    WHERE jp.account_id = ? AND jp.is_active = 1
     ORDER BY jp.created_at DESC
   `;
 
@@ -319,7 +320,7 @@ const getJobbyRegAdmin = (req, res) => {
   }
 
   const jobPostsQuery = `
-    SELECT 
+    SELECT
       jp.id AS jobpost_id,
       jp.account_id,
       COALESCE(ci.company_name, a.username) AS username,
@@ -826,83 +827,92 @@ const updateJobPostStatus = (req, res) => {
   }
 };
 
-const getSingleJob = (req, res) => {
-  const jobId = req.params.jobId;
-  const singlejobquery = `
-    SELECT 
-        jp.id,
-        jp.account_id,
-        jp.job_title,
-        jp.job_description,
-        jp.skill_ids,
-        GROUP_CONCAT(DISTINCT s.name ORDER BY s.name) AS skills,
-        jp.time_from,
-        jp.time_to,
-        jt.name AS job_type,
-        jt.id AS job_type_id,
-        jp.min_salary,
-        jp.max_salary,
-        ccy.code AS currency,
-        ccy.id AS currency_id,
-        jp.min_experience,
-        jp.max_experience,
-        spec.name AS speciality,
-        spec.id As spec_id,
-        deg.name AS degree,
-        deg.id AS degree_id,
-        jp.no_of_positions,
-        jp.industry,
-        pkg.price AS packageprice,
-        co.name AS country,
-        co.id AS country_id,
-        d.name AS district,
-        d.id AS district_id,
-        ci.name AS city,
-        ci.id AS city_id,
-        jp.application_deadline,
-        jp.created_at,
-        jp.updated_at,
-        jp.status,
-        jp.approval_status
-    FROM job_posts jp
-    LEFT JOIN account a ON jp.account_id = a.id
-    LEFT JOIN jobtypes jt ON jp.job_type_id = jt.id
-    LEFT JOIN currencies ccy ON jp.currency_id = ccy.id
-    LEFT JOIN packages pkg ON jp.package_id = pkg.id
-    LEFT JOIN speciality spec ON jp.speciality_id = spec.id
-    LEFT JOIN degreetypes deg ON jp.degree_id = deg.id
-    LEFT JOIN countries co ON jp.country_id = co.id
-    LEFT JOIN districts d ON jp.district_id = d.id
-    LEFT JOIN cities ci ON jp.city_id = ci.id
-   LEFT JOIN skills s 
-  ON FIND_IN_SET(s.id, REPLACE(jp.skill_ids, ' ', ''))
-    WHERE jp.id = ?
-    GROUP BY jp.id
-  `;
+const getSingleJob = async (req, res) => {
+  const run = (sql, params) =>
+    new Promise((resolve, reject) =>
+      connection.query(sql, params, (err, rows) => (err ? reject(err) : resolve(rows))),
+    );
 
-  connection.query(singlejobquery, [jobId], (err, results) => {
-    if (err) {
-      console.error("Error fetching job post:", err);
-      return res.status(500).json({ error: "Internal Server Error" });
+  const toIds = (val) => {
+    try {
+      const parsed = typeof val === "string" ? JSON.parse(val) : val;
+      if (parsed === null || parsed === undefined) return [];
+      return [].concat(parsed).map(Number).filter(Boolean);
+    } catch {
+      return [];
     }
+  };
 
-    if (!results || results.length === 0) {
-      return res.status(404).json({ error: "Job not found" });
-    }
+  const byIds = (table, ids) =>
+    ids.length ? run(`SELECT id, name FROM ${table} WHERE id IN (?)`, [ids]) : [];
 
-    const transformedResults = results.map((job) => ({
+  try {
+    const rows = await run(
+      `SELECT
+         jp.id, jp.account_id, jp.job_title, jp.job_description,
+         jp.skill_ids, jp.time_from, jp.time_to,
+         jp.job_type_id, jt.name AS job_type, jp.job_location_type,
+         jp.min_salary, jp.max_salary, jp.salary_period,
+         jp.currency_id, ccy.code AS currency,
+         jp.min_experience, jp.max_experience,
+         jp.speciality_id, jp.speciality_id AS spec_id, spec.name AS speciality,
+         jp.degree_id, deg.name AS degree, jp.degreefields_id,
+         jp.no_of_positions, jp.industry,
+         ind.name AS industry_name,
+         jp.package_id, pkg.price AS packageprice,
+         jp.country_id, co.name AS country,
+         jp.district_id, jp.city_id,
+         jp.application_deadline,
+         DATE_FORMAT(jp.screening_start, '%Y-%m-%d') AS screening_start,
+         DATE_FORMAT(jp.screening_end, '%Y-%m-%d') AS screening_end,
+         DATE_FORMAT(jp.interview_start, '%Y-%m-%d') AS interview_start,
+         DATE_FORMAT(jp.interview_end, '%Y-%m-%d') AS interview_end,
+         DATE_FORMAT(jp.expected_joining_date, '%Y-%m-%d') AS expected_joining_date,
+         jp.created_at, jp.updated_at, jp.status, jp.approval_status
+       FROM job_posts jp
+       LEFT JOIN jobtypes jt ON jp.job_type_id = jt.id
+       LEFT JOIN industry ind ON jp.industry = ind.id
+       LEFT JOIN currencies ccy ON jp.currency_id = ccy.id
+       LEFT JOIN packages pkg ON jp.package_id = pkg.id
+       LEFT JOIN speciality spec ON jp.speciality_id = spec.id
+       LEFT JOIN degreetypes deg ON jp.degree_id = deg.id
+       LEFT JOIN countries co ON jp.country_id = co.id
+       WHERE jp.id = ?`,
+      [req.params.jobId],
+    );
+
+    if (!rows.length) return res.status(404).json({ error: "Job not found" });
+
+    const job = rows[0];
+    const skillIds = toIds(job.skill_ids);
+    const districtIds = toIds(job.district_id);
+    const cityIds = toIds(job.city_id);
+
+    const fieldIds = toIds(job.degreefields_id);
+    const [skills, districts, cities, degreefields] = await Promise.all([
+      byIds("skills", skillIds),
+      byIds("districts", districtIds),
+      byIds("cities", cityIds),
+      byIds("degreefields", fieldIds),
+    ]);
+
+    res.json({
       ...job,
-      skill_ids: job.skill_ids
-        ? String(job.skill_ids)
-          .replace(/\s+/g, "") // remove spaces
-          .split(",")
-          .map(Number)
-        : [],
-      skills: job.skills ? String(job.skills).split(",") : [],
-    }));
-
-    res.status(200).json(transformedResults[0]); // single job
-  });
+      skill_ids: skillIds,
+      skills: skills.map((s) => s.name),
+      degreefields_id: fieldIds,
+      degreefields,
+      district_id: districtIds,
+      districts,
+      district: districts.map((d) => d.name).join(", "),
+      city_id: cityIds,
+      cities,
+      city: cities.map((c) => c.name).join(", "),
+    });
+  } catch (err) {
+    console.error("Error fetching job post:", err);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
 };
 
 const deleteJob = (req, res) => {
@@ -910,8 +920,8 @@ const deleteJob = (req, res) => {
   const jobId = req.params.jobId;
 
   const inactivateJobQuery = `
-    UPDATE job_posts 
-    SET is_active = 0 
+    UPDATE job_posts
+    SET is_active = 0
     WHERE id = ? AND account_id = ?
   `;
 
@@ -931,7 +941,7 @@ const deleteJob = (req, res) => {
 
 const triggerJobAlerts = (jobId) => {
   const jobSql = `
-    SELECT 
+    SELECT
       jp.id,
       jp.job_title,
       jp.skill_ids,
@@ -965,7 +975,7 @@ const triggerJobAlerts = (jobId) => {
     const jobCityIds = parseJSON(job.city_id);
 
     const candidatesSql = `
-      SELECT 
+      SELECT
         jp.candidate_id,
         jp.desired_job_titles,
         jp.job_type,
@@ -1204,7 +1214,7 @@ const postJob = (req, res) => {
 
             // 2. Create a company_packages row for this daily budget subscription
             connection.query(
-              `INSERT INTO company_packages 
+              `INSERT INTO company_packages
            (account_id, package_id, payment_id, pricing_model, start_date, end_date, package_snapshot)
            VALUES (?, ?, 0, 'daily_budget', CURDATE(), DATE_ADD(CURDATE(), INTERVAL ? DAY), ?)`,
               [userId, chosen_daily_package_id, duration, JSON.stringify(pkg)],
@@ -1403,6 +1413,7 @@ const updatePostJob = (req, res) => {
     min_experience,
     speciality_id,
     degree_id,
+    degreefields_id,
     application_deadline,
     no_of_positions,
     industry,
@@ -1420,7 +1431,7 @@ const updatePostJob = (req, res) => {
   } = req.body;
 
   connection.query(
-    `SELECT approval_status, status, application_deadline as old_deadline 
+    `SELECT approval_status, status, application_deadline as old_deadline
      FROM job_posts WHERE id = ? AND account_id = ?`,
     [jobId, userId],
     (checkErr, jobData) => {
@@ -1637,10 +1648,11 @@ const updatePostJob = (req, res) => {
         max_experience = ?,
         speciality_id = ?,
         degree_id = ?,
+        degreefields_id = ?,
         application_deadline = ?,
         no_of_positions = ?,
         industry = ?,
-        package_id = ?,
+        package_id = COALESCE(?, package_id),
         country_id = ?,
         district_id = ?,
         city_id = ?,
@@ -1670,6 +1682,9 @@ const updatePostJob = (req, res) => {
       max_experience,
       speciality_id,
       degree_id,
+      Array.isArray(degreefields_id) && degreefields_id.length
+        ? JSON.stringify(degreefields_id)
+        : null,
       application_deadline,
       no_of_positions,
       industry,
@@ -1768,10 +1783,10 @@ const deactivateExpiredJobs = () => {
   console.log("⏰ Checking for expired jobs...", new Date().toISOString());
 
   const query = `
-    UPDATE job_posts 
-    SET status = 'Inactive', 
+    UPDATE job_posts
+    SET status = 'Inactive',
         updated_at = NOW()
-    WHERE status = 'Active' 
+    WHERE status = 'Active'
       AND application_deadline < NOW()
       AND application_deadline IS NOT NULL
   `;
@@ -1787,7 +1802,7 @@ const deactivateExpiredJobs = () => {
 
       // Log each deactivated job for audit
       connection.query(
-        `SELECT id, account_id, job_title FROM job_posts 
+        `SELECT id, account_id, job_title FROM job_posts
          WHERE application_deadline < NOW() AND status = 'Inactive'
          AND updated_at >= DATE_SUB(NOW(), INTERVAL 1 MINUTE)`,
         [],
@@ -2079,7 +2094,7 @@ const getUserPackages = (req, res) => {
   const now = new Date();
 
   const subsQuery = `
-    SELECT 
+    SELECT
       cp.id as subscription_id,
       cp.start_date,
       cp.end_date,
@@ -2096,7 +2111,7 @@ const getUserPackages = (req, res) => {
   `;
 
   const dailyJobsQuery = `
-    SELECT 
+    SELECT
       id, job_title, status, billing_model,
       daily_budget  AS daily_budget_cap,
       spent_amount  AS total_spend,
@@ -2169,7 +2184,7 @@ const getTransactionHistory = (req, res) => {
 
   // Query 1: Package-based transactions (existing)
   const packageQuery = `
-    SELECT 
+    SELECT
       cp.id              AS transaction_id,
       cp.account_id,
       cp.package_id,
@@ -2293,7 +2308,7 @@ const getJobTitle = (req, res) => {
   const jobPostsQuery = `
     SELECT *
     FROM job_posts jp
-    WHERE jp.account_id = ? 
+    WHERE jp.account_id = ?
       AND jp.approval_status = 'Approved'
       AND jp.status = 'Active'
   `;
@@ -2369,7 +2384,7 @@ const getTotalJobPosts = (accountId, type, value) => {
 
     if (type === "month") {
       query = `
-        SELECT 
+        SELECT
           DATE_FORMAT(created_at, '%Y-%m') AS label,
           COUNT(id) AS total
         FROM job_posts
@@ -2383,7 +2398,7 @@ const getTotalJobPosts = (accountId, type, value) => {
 
     if (type === "year") {
       query = `
-        SELECT 
+        SELECT
           DATE_FORMAT(created_at, '%b') AS label,
           COUNT(id) AS total
         FROM job_posts
@@ -2439,7 +2454,7 @@ const viewCandidate = (req, res) => {
       // ─────────────────────────────────────────────
       const fetchCandidate = () => {
         connection.query(
-          `SELECT 
+          `SELECT
              a.id, a.username, a.email,
              cp.full_name, cp.phone, cp.profile_picture,
              cp.dob, cp.gender, cp.location,

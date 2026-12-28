@@ -1,4 +1,3 @@
-
 const express = require("express");
 const router = express.Router();
 const connection = require("../connection");
@@ -498,76 +497,29 @@ const updateCompanySatus = (id, status, userId, res) => {
 const getCount = (req, res) => {
   const userId = req.params.userId;
 
-  // 1️⃣ Count total job posts by the user
-  const sqlJobCount = "SELECT COUNT(*) AS jobCount FROM job_posts WHERE account_id = ?";
+  const sql = `
+    SELECT
+      (SELECT COUNT(*) FROM job_posts
+        WHERE account_id = ? AND is_active = 1) AS jobPostsCount,
 
-  // Count total active job posts
-  const sqlActiveCount = "SELECT COUNT(*) AS activeJob FROM job_posts WHERE account_id = ? AND status = 'Active'";
+      (SELECT COUNT(*) FROM job_posts
+        WHERE account_id = ? AND is_active = 1 AND status = 'Active') AS activeJobCount,
 
-  // 2️⃣ Count total packages used by the user's jobs
-  const sqlPackageJobCount = `
-    SELECT COUNT(p.id) AS packageCount
-    FROM payment pay
-    INNER JOIN job_posts j ON j.id = pay.job_id
-    INNER JOIN packages p ON p.id = j.package_id
-    WHERE pay.account_id = ?
+      (SELECT COUNT(*) FROM company_packages
+        WHERE account_id = ? AND status = 'active' AND end_date >= CURDATE()) AS packageCount,
+
+      (SELECT COUNT(*) FROM applications a
+         JOIN job_posts j ON j.id = a.job_id
+        WHERE j.account_id = ? AND j.is_active = 1
+          AND a.source = 'candidate' AND a.status != 'Cancelled') AS applicantCount
   `;
 
-  // 3️⃣ Count total applicants for the user's jobs
-  const sqlApplicantsCount = `
-    SELECT COUNT(a.id) AS applicantCount
-    FROM job_posts j
-    LEFT JOIN applications a ON a.job_id = j.id
-    WHERE j.account_id = ?
-  `;
-
-  // First query: total job posts
-  connection.query(sqlJobCount, [userId], (err, jobResults) => {
+  connection.query(sql, [userId, userId, userId, userId], (err, rows) => {
     if (err) {
-      console.error(err);
+      console.error("getCount error:", err);
       return res.status(500).json({ error: "Internal Server Error" });
     }
-
-    const jobCount = jobResults[0].jobCount || 0;
-
-    // Second query: total packages
-    connection.query(sqlPackageJobCount, [userId], (err2, packageResults) => {
-      if (err2) {
-        console.error(err2);
-        return res.status(500).json({ error: "Internal Server Error" });
-      }
-
-      const packageCount = packageResults[0].packageCount || 0;
-
-      // Third query: total applicants
-      connection.query(sqlApplicantsCount, [userId], (err3, applicantResults) => {
-        if (err3) {
-          console.error(err3);
-          return res.status(500).json({ error: "Internal Server Error" });
-        }
-
-        const applicantCount = applicantResults[0].applicantCount || 0;
-
-        // Fourth query: active jobs
-        connection.query(sqlActiveCount, [userId], (err4, activeJobResults) => {
-          if (err4) {
-            console.error(err4);
-            return res.status(500).json({ error: "Internal Server Error" });
-          }
-
-          const activeJobCount = activeJobResults[0].activeJob || 0;
-
-          // Return all counts
-          return res.json({
-            userId,
-            jobPostsCount: jobCount,
-            packageCount,
-            applicantCount,
-            activeJobCount,
-          });
-        });
-      });
-    });
+    res.json({ userId, ...rows[0] });
   });
 };
 

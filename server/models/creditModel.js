@@ -47,7 +47,12 @@ const getEmployerCreditBalance = (req, res) => {
       AND cp.pricing_model = 'cv_credits'
       AND cp.status = 'active'
       AND cp.end_date >= CURDATE()
-    ORDER BY cp.id ASC
+      AND COALESCE(cp.used_credits, 0) < COALESCE(
+            NULLIF(p.credit_count, 0),
+            JSON_UNQUOTE(JSON_EXTRACT(cp.package_snapshot, '$.credit_count')) + 0,
+            0
+          )
+    ORDER BY cp.end_date ASC, cp.id ASC
     LIMIT 1`,
     [accountId],
     (err, rows) => {

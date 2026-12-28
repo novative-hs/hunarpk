@@ -13,7 +13,7 @@ import {
 import { Doughnut, Bar } from "react-chartjs-2";
 import PricingPage from "./viewpackage";
 import TransactionHistory from "./transactionhistory";
-import NotificationCenter, { NotificationsPage } from "./NotificationCenter";
+import { NotificationsPage } from "./NotificationCenter";
 
 ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement);
 
@@ -1095,7 +1095,6 @@ class CompanyWallet extends Component {
             ))}
           </div>
           <div className="d-flex align-items-center gap-2 flex-shrink-0">
-            <NotificationCenter userId={this.userId} apiBaseUrl={process.env.NEXT_PUBLIC_API_BASE_URL} />
             <button className="btn btn-outline-secondary btn-sm d-none d-md-flex" onClick={this.fetchPackages}>Refresh</button>
             <button className="btn btn-sm text-white d-flex align-items-center gap-1" style={{ background: "#36565f" }} onClick={() => this.setState({ activeTab: "packages" })}>
               <IconPlus /><span className="d-none d-sm-inline">Buy Packages</span>
