@@ -75,7 +75,7 @@ class Hero extends Component {
                 transition={{ duration: 0.8 }}
                 className="fw-bold text-white mb-3"
               >
-                CONNECT WITH TALENT BUILT TO DELIVER
+                CONNECT WITH TALENT BUILT TO Deliver
               </motion.h1>
 
               {/* 🔷 Animated Text */}
